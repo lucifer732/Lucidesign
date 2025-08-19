@@ -1,0 +1,274 @@
+import React, { useCallback, useMemo, useState } from "react";
+import { motion } from "framer-motion";
+import { Upload, Trash2, Plus, Image as ImageIcon, Search, Github, Linkedin, Mail, Phone, Globe, Download } from "lucide-react";
+
+// Reusable Button + Card using shadcn/ui API shape (available in this environment)
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+
+// Utility types
+const uid = () => Math.random().toString(36).slice(2);
+
+function useImageGallery(initial = []) {
+  const [items, setItems] = useState(initial);
+
+  const addFiles = useCallback((files) => {
+    const mapped = Array.from(files).map((file) => ({ id: uid(), file, url: URL.createObjectURL(file), name: file.name }));
+    setItems((prev) => [...mapped, ...prev]);
+  }, []);
+
+  const remove = useCallback((id) => setItems((prev) => prev.filter((i) => i.id !== id)), []);
+
+  return { items, addFiles, remove };
+}
+
+function DropZone({ onFiles, hint = "Drop images here or click to upload" }) {
+  const [dragging, setDragging] = useState(false);
+
+  const onDrop = useCallback(
+    (e) => {
+      e.preventDefault();
+      setDragging(false);
+      if (e.dataTransfer?.files?.length) onFiles(e.dataTransfer.files);
+    },
+    [onFiles]
+  );
+
+  return (
+    <label
+      onDragOver={(e) => {
+        e.preventDefault();
+        setDragging(true);
+      }}
+      onDragLeave={() => setDragging(false)}
+      onDrop={onDrop}
+      className={`group relative flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border border-dashed p-8 transition-all ${
+        dragging ? "border-indigo-500 bg-indigo-50/40" : "border-neutral-300 bg-white/40"
+      } hover:border-indigo-400`}
+    >
+      <input type="file" accept="image/*" multiple className="hidden" onChange={(e) => e.target.files && onFiles(e.target.files)} />
+      <Upload className="h-6 w-6" />
+      <span className="text-sm text-neutral-600">{hint}</span>
+      <span className="text-xs text-neutral-400">PNG, JPG, WEBP</span>
+    </label>
+  );
+}
+
+function GalleryGrid({ items, onRemove, emptyLabel }) {
+  if (!items.length)
+    return (
+      <div className="flex items-center justify-center rounded-xl border border-neutral-200 p-10 text-neutral-500">
+        <div className="flex items-center gap-2"><ImageIcon className="h-5 w-5"/> <span>{emptyLabel}</span></div>
+      </div>
+    );
+
+  return (
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+      {items.map((img) => (
+        <div key={img.id} className="group relative overflow-hidden rounded-xl border bg-white shadow-sm">
+          <img src={img.url} alt={img.name} className="h-40 w-full object-cover" />
+          <div className="absolute inset-0 hidden items-start justify-end gap-1 p-2 group-hover:flex">
+            <Button variant="destructive" size="icon" className="h-7 w-7" onClick={() => onRemove(img.id)}>
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          </div>
+          <div className="truncate px-2 py-1 text-xs text-neutral-600">{img.name}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function UploadSection({ title, hint, emptyLabel }) {
+  const { items, addFiles, remove } = useImageGallery([]);
+  return (
+    <Card className="rounded-2xl">
+      <CardHeader className="pb-2">
+        <CardTitle className="text-lg">{title}</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <DropZone onFiles={addFiles} hint={hint} />
+        <GalleryGrid items={items} onRemove={remove} emptyLabel={emptyLabel} />
+      </CardContent>
+    </Card>
+  );
+}
+
+export default function PortfolioSite() {
+  const [name, setName] = useState("Uttam Thapa");
+  const [role, setRole] = useState("Graphic Designer (3+ yrs)");
+  const [bio, setBio] = useState(
+    "Passionate, detail-oriented designer crafting logos, branding, social ads, and print assets. I blend strategy with aesthetics to help brands grow."
+  );
+  const [location, setLocation] = useState("Pokhara, Nepal");
+  const [email, setEmail] = useState("you@example.com");
+  const [phone, setPhone] = useState("+977-98XXXXXXX");
+  const [site, setSite] = useState("your-portfolio.com");
+  const [search, setSearch] = useState("");
+
+  // Simple fake tags to demonstrate filtering if needed later
+  const tags = useMemo(() => ["Logos", "Branding", "Social", "Posters", "UI/UX", "Motion"], []);
+
+  return (
+    <div className="min-h-screen bg-gradient-to-b from-neutral-50 to-white text-neutral-900">
+      {/* Nav */}
+      <header className="sticky top-0 z-50 backdrop-blur supports-[backdrop-filter]:bg-white/60">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3">
+          <div className="flex items-center gap-2">
+            <div className="h-9 w-9 rounded-2xl bg-neutral-900" />
+            <span className="font-semibold">Portfolio</span>
+          </div>
+          <div className="hidden items-center gap-2 md:flex">
+            <a href="#work" className="text-sm text-neutral-700 hover:text-neutral-900">Work</a>
+            <a href="#about" className="text-sm text-neutral-700 hover:text-neutral-900">About</a>
+            <a href="#contact" className="text-sm text-neutral-700 hover:text-neutral-900">Contact</a>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="relative hidden sm:block">
+              <Search className="pointer-events-none absolute left-2 top-1/2 h-4 w-4 -translate-y-1/2" />
+              <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search projects…" className="pl-8" />
+            </div>
+            <Button className="hidden sm:inline-flex">
+              <Download className="mr-2 h-4 w-4" /> Download PDF
+            </Button>
+          </div>
+        </div>
+      </header>
+
+      {/* Hero */}
+      <section className="relative mx-auto max-w-7xl px-4 pt-10">
+        <div className="grid items-center gap-8 md:grid-cols-[1.2fr_0.8fr]">
+          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
+            <div className="inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs text-neutral-600">
+              <span className="h-2 w-2 rounded-full bg-green-500" /> Available for freelance
+            </div>
+            <h1 className="mt-4 text-3xl font-semibold sm:text-4xl md:text-5xl">{name}</h1>
+            <p className="mt-2 text-lg text-neutral-600">{role}</p>
+            <p className="mt-4 max-w-2xl text-neutral-700">{bio}</p>
+            <div className="mt-6 flex flex-wrap gap-3">
+              {tags.map((t) => (
+                <span key={t} className="rounded-full bg-neutral-100 px-3 py-1 text-xs text-neutral-600">{t}</span>
+              ))}
+            </div>
+          </motion.div>
+
+          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.1 }}>
+            <Card className="rounded-2xl">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-lg">Quick Profile</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your Name" />
+                <Input value={role} onChange={(e) => setRole(e.target.value)} placeholder="Role" />
+                <Textarea value={bio} onChange={(e) => setBio(e.target.value)} placeholder="Short bio" rows={4} />
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <Input value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Location" />
+                  <Input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email" />
+                  <Input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Phone" />
+                  <Input value={site} onChange={(e) => setSite(e.target.value)} placeholder="Website" />
+                </div>
+                <div className="flex items-center gap-2 pt-1">
+                  <Button variant="outline" size="icon"><Github className="h-4 w-4" /></Button>
+                  <Button variant="outline" size="icon"><Linkedin className="h-4 w-4" /></Button>
+                  <Button variant="outline" size="icon"><Mail className="h-4 w-4" /></Button>
+                  <Button variant="outline" size="icon"><Phone className="h-4 w-4" /></Button>
+                  <Button variant="outline" size="icon"><Globe className="h-4 w-4" /></Button>
+                </div>
+              </CardContent>
+            </Card>
+          </motion.div>
+        </div>
+      </section>
+
+      {/* Work Upload Sections */}
+      <section id="work" className="mx-auto max-w-7xl space-y-6 px-4 py-10">
+        <div className="flex items-end justify-between">
+          <div>
+            <h2 className="text-2xl font-semibold">Your Work</h2>
+            <p className="text-sm text-neutral-600">Upload images into categories. Drag & drop supported. Click the trash icon to remove.</p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" className="hidden sm:inline-flex">Add Section <Plus className="ml-2 h-4 w-4" /></Button>
+          </div>
+        </div>
+
+        <div className="grid gap-6 md:grid-cols-2">
+          <UploadSection title="Logos & Marks" hint="Upload logo images…" emptyLabel="No logos yet. Upload PNG/JPG/WebP." />
+          <UploadSection title="Branding & Identity" hint="Upload brand boards, mockups…" emptyLabel="No branding shots yet." />
+          <UploadSection title="Social Media Creatives" hint="Upload posts, stories, ads…" emptyLabel="No social posts yet." />
+          <UploadSection title="Posters & Print" hint="Upload posters, flyers, brochures…" emptyLabel="No print designs yet." />
+          <UploadSection title="UI/UX & Web" hint="Upload UI screens, prototypes…" emptyLabel="No UI/UX screens yet." />
+          <UploadSection title="Motion / Reels (cover images)" hint="Upload thumbnails for motion works…" emptyLabel="No motion previews yet." />
+        </div>
+      </section>
+
+      {/* About */}
+      <section id="about" className="mx-auto max-w-7xl px-4 pb-10">
+        <div className="grid gap-6 md:grid-cols-3">
+          <Card className="rounded-2xl md:col-span-2">
+            <CardHeader>
+              <CardTitle>About Me</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <p>
+                I am a graphic designer with <strong>3+ years of experience</strong> delivering brand identities, social media campaigns, and print collaterals. I love blending
+                strategy with aesthetics to create designs that are memorable and effective.
+              </p>
+              <ul className="list-inside list-disc text-neutral-700">
+                <li>Tools: Adobe Illustrator, Photoshop, InDesign, Figma, Canva</li>
+                <li>Strengths: Typography, layout, color harmony, fast iterations</li>
+                <li>Industries: Education, Events, Hospitality, Tech, eSports</li>
+              </ul>
+            </CardContent>
+          </Card>
+
+          <Card className="rounded-2xl">
+            <CardHeader>
+              <CardTitle>Highlights</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              <div className="rounded-xl bg-neutral-100 p-4 text-sm">200+ creatives delivered</div>
+              <div className="rounded-xl bg-neutral-100 p-4 text-sm">Branding for 15+ small businesses</div>
+              <div className="rounded-xl bg-neutral-100 p-4 text-sm">Campaigns boosting engagement by 30–60%</div>
+            </CardContent>
+          </Card>
+        </div>
+      </section>
+
+      {/* Contact */}
+      <section id="contact" className="mx-auto max-w-7xl px-4 pb-16">
+        <Card className="rounded-2xl">
+          <CardHeader>
+            <CardTitle>Contact</CardTitle>
+          </CardHeader>
+          <CardContent className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="space-y-2">
+              <div className="text-sm text-neutral-600">Location</div>
+              <div className="rounded-xl bg-neutral-100 p-3 text-sm">{location}</div>
+            </div>
+            <div className="space-y-2">
+              <div className="text-sm text-neutral-600">Email</div>
+              <div className="rounded-xl bg-neutral-100 p-3 text-sm">{email}</div>
+            </div>
+            <div className="space-y-2">
+              <div className="text-sm text-neutral-600">Phone</div>
+              <div className="rounded-xl bg-neutral-100 p-3 text-sm">{phone}</div>
+            </div>
+            <div className="space-y-2">
+              <div className="text-sm text-neutral-600">Website</div>
+              <div className="rounded-xl bg-neutral-100 p-3 text-sm">{site}</div>
+            </div>
+          </CardContent>
+        </Card>
+      </section>
+
+      <footer className="border-t py-8">
+        <div className="mx-auto max-w-7xl px-4 text-center text-sm text-neutral-500">
+          © {new Date().getFullYear()} {name}. All rights reserved.
+        </div>
+      </footer>
+    </div>
+  );
+}
